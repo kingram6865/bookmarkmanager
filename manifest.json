@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Bookmark Manager",
+  "version": "1.0",
+  "description": "Manage Chrome bookmarks with export and update capabilities",
+  "permissions": [
+    "bookmarks"
+  ],
+  "action": {
+    "default_popup": "example-usage.html",
+    "default_title": "Bookmark Manager"
+  },
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}
