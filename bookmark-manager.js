@@ -14,8 +14,12 @@ class ChromeBookmarkManager {
    * Load bookmarks from Chrome storage
    */
   async loadBookmarks() {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       chrome.bookmarks.getTree((bookmarkTreeNodes) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(`Failed to load bookmarks: ${chrome.runtime.lastError.message}`));
+          return;
+        }
         this.bookmarks = this.flattenBookmarks(bookmarkTreeNodes);
         console.log(`Loaded ${this.bookmarks.length} bookmarks`);
         resolve(this.bookmarks);
@@ -30,6 +34,15 @@ class ChromeBookmarkManager {
     let flatList = [];
     
     bookmarkTreeNodes.forEach((node) => {
+      // Skip the root node which has no title
+      if (!node.title && !node.url) {
+        // This is the root node, process its children
+        if (node.children) {
+          flatList = flatList.concat(this.flattenBookmarks(node.children, ''));
+        }
+        return;
+      }
+      
       const currentPath = path ? `${path}/${node.title}` : node.title;
       
       if (node.url) {
@@ -58,21 +71,41 @@ class ChromeBookmarkManager {
    * @returns {Promise<Array>} Array of folder objects
    */
   async getAllFolders() {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       chrome.bookmarks.getTree((bookmarkTreeNodes) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(`Failed to get bookmark tree: ${chrome.runtime.lastError.message}`));
+          return;
+        }
+        
         const folders = [];
         
         const findFolders = (nodes, path = '') => {
           nodes.forEach((node) => {
-            if (!node.url && node.title) { // It's a folder
+            // Skip the root node which has no title
+            if (!node.title && !node.url) {
+              if (node.children) {
+                findFolders(node.children, '');
+              }
+              return;
+            }
+            
+            // Check if it's a folder (no URL but has children or is a container)
+            const isFolder = !node.url || node.children;
+            if (isFolder && node.title) {
               const currentPath = path ? `${path}/${node.title}` : node.title;
+              
+              // Count bookmark items in this folder
+              const bookmarkCount = this.countBookmarksInNode(node);
+              
               folders.push({
                 id: node.id,
                 title: node.title,
                 path: currentPath,
-                children: node.children?.length || 0
+                children: bookmarkCount
               });
               
+              // Recurse into children
               if (node.children) {
                 findFolders(node.children, currentPath);
               }
@@ -81,9 +114,30 @@ class ChromeBookmarkManager {
         };
         
         findFolders(bookmarkTreeNodes);
+        console.log(`Found ${folders.length} folders`);
         resolve(folders);
       });
     });
+  }
+
+  /**
+   * Count bookmarks in a node (recursive)
+   */
+  countBookmarksInNode(node) {
+    let count = 0;
+    
+    if (node.url) {
+      // This is a bookmark
+      return 1;
+    }
+    
+    if (node.children) {
+      node.children.forEach(child => {
+        count += this.countBookmarksInNode(child);
+      });
+    }
+    
+    return count;
   }
 
   /**
@@ -91,9 +145,16 @@ class ChromeBookmarkManager {
    * @param {string} folderPath - Path to the folder (e.g., "Bookmarks Bar/Work")
    */
   async getBookmarksByFolder(folderPath) {
+    if (!folderPath) {
+      throw new Error('No folder path provided');
+    }
+    
     await this.loadBookmarks(); // Refresh bookmarks
     
+    console.log(`Looking for bookmarks in folder: "${folderPath}"`);
+    
     const folderBookmarks = this.bookmarks.filter(bookmark => {
+      // Check if bookmark path starts with folder path
       return bookmark.path.startsWith(folderPath + '/') || 
              bookmark.path === folderPath;
     });
@@ -165,7 +226,7 @@ class ChromeBookmarkManager {
     });
     
     if (matchingBookmarks.length === 0) {
-      throw new Error(`No bookmark found with name: ${bookmarkName}`);
+      throw new Error(`No bookmark found with name: "${bookmarkName}"${folderPath ? ` in folder: "${folderPath}"` : ''}`);
     }
     
     if (matchingBookmarks.length > 1) {
