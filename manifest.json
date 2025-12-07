@@ -7,10 +7,10 @@
     "bookmarks"
   ],
   "action": {
-    "default_popup": "example-usage.html",
+    "default_popup": "popup.html",
     "default_title": "Bookmark Manager"
   },
-  "host_permissions": [
-    "<all_urls>"
-  ]
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
 }
