@@ -6,7 +6,8 @@
 class ChromeBookmarkManager {
   constructor() {
     this.bookmarks = [];
-    this.folders = [];
+    this.allFolders = [];
+    this.folderTree = [];
     console.log('Bookmark Manager initialized');
   }
 
@@ -78,24 +79,30 @@ class ChromeBookmarkManager {
           return;
         }
         
-        this.folders = [];
-        const findFolders = (nodes, parentPath = '', level = 0, parentId = null) => {
+        this.allFolders = [];
+        const findFolders = (nodes, parentId = null, parentPath = '', level = 0) => {
           nodes.forEach((node) => {
             // Skip the root node which has no title
             if (!node.title && !node.url) {
               if (node.children) {
-                findFolders(node.children, '', 0, node.id);
+                findFolders(node.children, node.id, '', 0);
               }
               return;
             }
             
-            // Check if it's a folder (no URL or has children)
-            const isFolder = !node.url;
-            if (isFolder && node.title) {
+            // Check if it's a folder (no URL)
+            if (!node.url) {
               const currentPath = parentPath ? `${parentPath}/${node.title}` : node.title;
               
-              // Count bookmark items in this folder (excluding subfolders)
-              const bookmarkCount = this.countBookmarksInNode(node);
+              // Count direct bookmark children (not subfolders)
+              const bookmarkCount = node.children 
+                ? node.children.filter(child => child.url).length 
+                : 0;
+              
+              // Check if folder has subfolders
+              const hasSubfolders = node.children 
+                ? node.children.some(child => !child.url) 
+                : false;
               
               const folder = {
                 id: node.id,
@@ -104,24 +111,54 @@ class ChromeBookmarkManager {
                 children: bookmarkCount,
                 level: level,
                 parentId: parentId,
-                hasChildren: node.children && node.children.some(child => !child.url),
-                isExpanded: level < 2 // Auto-expand first two levels
+                hasChildren: hasSubfolders,
+                isExpanded: false, // Start collapsed
+                childrenIds: node.children 
+                  ? node.children.filter(child => !child.url).map(child => child.id)
+                  : []
               };
               
-              this.folders.push(folder);
+              this.allFolders.push(folder);
               
               // Recurse into children (folders only)
               if (node.children) {
-                findFolders(node.children, currentPath, level + 1, node.id);
+                findFolders(node.children, node.id, currentPath, level + 1);
               }
             }
           });
         };
         
         findFolders(bookmarkTreeNodes);
-        console.log(`Found ${this.folders.length} folders`);
-        resolve(this.folders);
+        console.log(`Found ${this.allFolders.length} folders`);
+        
+        // Build tree structure
+        this.buildFolderTree();
+        
+        resolve(this.allFolders);
       });
+    });
+  }
+
+  /**
+   * Build hierarchical tree structure from flat folder list
+   */
+  buildFolderTree() {
+    const folderMap = new Map();
+    this.folderTree = [];
+    
+    // Create map of all folders
+    this.allFolders.forEach(folder => {
+      folderMap.set(folder.id, { ...folder, children: [] });
+    });
+    
+    // Build tree
+    this.allFolders.forEach(folder => {
+      const folderNode = folderMap.get(folder.id);
+      if (folder.parentId && folderMap.has(folder.parentId)) {
+        folderMap.get(folder.parentId).children.push(folderNode);
+      } else {
+        this.folderTree.push(folderNode);
+      }
     });
   }
 
@@ -130,54 +167,17 @@ class ChromeBookmarkManager {
    * @returns {Promise<Array>} Tree structure of folders
    */
   async getFolderTree() {
-    const folders = await this.getAllFolders();
-    
-    // Build tree structure
-    const folderMap = {};
-    const tree = [];
-    
-    // First pass: create map and find root folders
-    folders.forEach(folder => {
-      folderMap[folder.id] = {
-        ...folder,
-        children: []
-      };
-    });
-    
-    // Second pass: build tree
-    folders.forEach(folder => {
-      const folderNode = folderMap[folder.id];
-      if (folder.parentId && folderMap[folder.parentId]) {
-        folderMap[folder.parentId].children.push(folderNode);
-      } else {
-        tree.push(folderNode);
-      }
-    });
-    
-    return tree;
+    await this.getAllFolders();
+    return this.folderTree;
   }
 
   /**
-   * Count bookmarks in a node (recursive)
+   * Get children folders for a specific folder
+   * @param {string} folderId - Parent folder ID
+   * @returns {Array} Array of child folders
    */
-  countBookmarksInNode(node) {
-    let count = 0;
-    
-    if (node.url) {
-      // This is a bookmark
-      return 1;
-    }
-    
-    if (node.children) {
-      node.children.forEach(child => {
-        if (child.url) {
-          // Count bookmarks, not folders
-          count++;
-        }
-      });
-    }
-    
-    return count;
+  getChildFolders(folderId) {
+    return this.allFolders.filter(folder => folder.parentId === folderId);
   }
 
   /**
@@ -315,23 +315,5 @@ class ChromeBookmarkManager {
     URL.revokeObjectURL(url);
     
     console.log(`Bookmarks saved to ${filename}`);
-  }
-
-  /**
-   * Print bookmarks in a readable format
-   * @param {Array} bookmarks - Bookmarks to print
-   */
-  printBookmarks(bookmarks) {
-    console.log('='.repeat(80));
-    console.log('BOOKMARKS:');
-    console.log('='.repeat(80));
-    
-    bookmarks.forEach((bm, index) => {
-      console.log(`${index + 1}. ${bm.name}`);
-      console.log(`   URL: ${bm.url}`);
-      console.log(`   Path: ${bm.path}`);
-      console.log(`   ID: ${bm.id}`);
-      console.log('-'.repeat(80));
-    });
   }
 }

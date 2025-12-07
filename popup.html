@@ -265,6 +265,59 @@
             color: #666;
             border: 1px solid #e0e0e0;
         }
+
+        .folder-children {
+            transition: max-height 0.3s ease;
+            overflow: hidden;
+        }
+
+        .folder-node {
+            margin: 2px 0;
+        }
+
+        .folder-content:hover {
+            background-color: #f5f5f5;
+            border-radius: 4px;
+        }
+
+        .folder-toggle {
+            transition: transform 0.2s ease;
+        }
+
+        .folder-toggle:hover {
+            color: #667eea;
+        }
+
+        /* Visual hierarchy lines */
+        .folder-children {
+            position: relative;
+        }
+
+        .folder-children::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 1px;
+            background: linear-gradient(to bottom, #ddd, transparent 20px);
+        }
+
+        /* Animation for expanding */
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .folder-children[style*="display: block"] > .folder-node {
+            animation: slideDown 0.2s ease-out;
+        }
     </style>
 </head>
 <body>

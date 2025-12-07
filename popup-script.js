@@ -6,6 +6,7 @@
 let manager = null;
 let currentBookmarks = [];
 let selectedFolder = null;
+let folderElements = new Map(); // Store folder DOM elements
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', async () => {
@@ -22,7 +23,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 // Initialize UI components
 async function initializeUI() {
-    await loadFolders();
+    await loadFolderTree();
     setupEventListeners();
 }
 
@@ -60,15 +61,15 @@ function setupEventListeners() {
     console.log('Event listeners set up');
 }
 
-// Load folders in hierarchical view
-async function loadFolders() {
-    console.log('Loading folders...');
+// Load folder tree
+async function loadFolderTree() {
+    console.log('Loading folder tree...');
     try {
         const folders = await manager.getAllFolders();
         renderFolderTree(folders);
-        console.log('Folders loaded successfully');
+        console.log('Folder tree loaded successfully');
     } catch (error) {
-        console.error('Error loading folders:', error);
+        console.error('Error loading folder tree:', error);
         showError(`Failed to load folders: ${error.message}`);
         loadFallbackFolders();
     }
@@ -77,6 +78,7 @@ async function loadFolders() {
 // Render folder tree
 function renderFolderTree(folders) {
     const treeContainer = document.getElementById('folderTree');
+    folderElements.clear();
     
     if (!folders || folders.length === 0) {
         treeContainer.innerHTML = '<div class="empty-folder">No folders found</div>';
@@ -86,119 +88,198 @@ function renderFolderTree(folders) {
     // Clear container
     treeContainer.innerHTML = '';
     
-    // Sort folders by level and title
-    folders.sort((a, b) => {
-        if (a.level !== b.level) return a.level - b.level;
+    // Find root folders (no parent or parent is root)
+    const rootFolders = folders.filter(folder => !folder.parentId || folder.parentId === '0');
+    
+    // Sort root folders
+    rootFolders.sort((a, b) => {
+        // Put "Bookmarks Bar" first
+        if (a.title === 'Bookmarks Bar') return -1;
+        if (b.title === 'Bookmarks Bar') return 1;
         return a.title.localeCompare(b.title);
     });
     
-    // Group folders by level for hierarchical display
-    const folderMap = new Map();
-    folders.forEach(folder => {
-        if (!folderMap.has(folder.level)) {
-            folderMap.set(folder.level, []);
-        }
-        folderMap.get(folder.level).push(folder);
+    // Render each root folder and its children
+    rootFolders.forEach(rootFolder => {
+        const folderElement = createFolderElement(rootFolder, folders);
+        treeContainer.appendChild(folderElement);
     });
     
-    // Render folders
-    folders.forEach(folder => {
-        // Create folder element
-        const folderDiv = document.createElement('div');
-        folderDiv.className = 'folder-node';
-        folderDiv.dataset.id = folder.id;
-        folderDiv.dataset.path = folder.path;
-        
-        // Indentation based on level
-        const indent = folder.level * 20;
-        
-        const folderContent = document.createElement('div');
-        folderContent.className = 'folder-content';
-        folderContent.style.paddingLeft = `${indent}px`;
-        folderContent.style.cursor = 'pointer';
-        
-        // Toggle button for folders with children
-        const toggleSpan = document.createElement('span');
-        toggleSpan.className = 'folder-toggle';
-        
-        if (folder.hasChildren) {
-            toggleSpan.innerHTML = '▶';
-            toggleSpan.style.cursor = 'pointer';
-            toggleSpan.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleFolder(folder.id);
-            });
-        } else {
-            toggleSpan.innerHTML = '•';
-            toggleSpan.style.color = '#ccc';
-        }
-        
-        // Folder icon
-        const iconSpan = document.createElement('span');
-        iconSpan.className = 'folder-icon';
-        iconSpan.innerHTML = folder.hasChildren ? '📁' : '📂';
-        
-        // Folder name
-        const nameSpan = document.createElement('span');
-        nameSpan.className = 'folder-name';
-        nameSpan.textContent = folder.title;
-        
-        // Bookmark count
-        const countSpan = document.createElement('span');
-        countSpan.className = 'folder-count';
-        countSpan.textContent = folder.children || '0';
-        
-        // Assemble folder content
-        folderContent.appendChild(toggleSpan);
-        folderContent.appendChild(iconSpan);
-        folderContent.appendChild(nameSpan);
-        folderContent.appendChild(countSpan);
-        
-        folderDiv.appendChild(folderContent);
-        
-        // Add click handler for selection
-        folderContent.addEventListener('click', () => {
-            selectFolder(folder);
-        });
-        
-        // Add to container
-        treeContainer.appendChild(folderDiv);
-    });
-    
-    // Auto-select first folder if none selected
-    if (!selectedFolder && folders.length > 0) {
-        const mainFolders = folders.filter(f => f.level === 0);
-        if (mainFolders.length > 0) {
-            setTimeout(() => selectFolder(mainFolders[0]), 100);
-        }
+    // Auto-expand and select "Bookmarks Bar" if it exists
+    const bookmarksBar = rootFolders.find(f => f.title === 'Bookmarks Bar');
+    if (bookmarksBar) {
+        setTimeout(() => {
+            expandFolder(bookmarksBar.id);
+            selectFolder(bookmarksBar);
+        }, 100);
+    } else if (rootFolders.length > 0) {
+        // Otherwise select first folder
+        setTimeout(() => {
+            selectFolder(rootFolders[0]);
+        }, 100);
     }
 }
 
-// Toggle folder expansion (simplified version)
-function toggleFolder(folderId) {
-    const folderElement = document.querySelector(`.folder-node[data-id="${folderId}"] .folder-toggle`);
-    if (folderElement) {
-        if (folderElement.textContent === '▶') {
-            folderElement.textContent = '▼';
-            // In a more advanced version, you would load and show children here
-        } else {
-            folderElement.textContent = '▶';
-            // In a more advanced version, you would hide children here
-        }
+// Create folder element with children
+function createFolderElement(folder, allFolders, parentElement = null) {
+    // Get child folders
+    const childFolders = allFolders.filter(f => f.parentId === folder.id);
+    
+    // Create main folder div
+    const folderDiv = document.createElement('div');
+    folderDiv.className = 'folder-node';
+    folderDiv.dataset.id = folder.id;
+    folderDiv.dataset.path = folder.path;
+    folderDiv.dataset.level = folder.level || 0;
+    
+    // Create folder content
+    const folderContent = createFolderContent(folder, childFolders.length > 0);
+    folderDiv.appendChild(folderContent);
+    
+    // Create children container (initially hidden if not expanded)
+    const childrenContainer = document.createElement('div');
+    childrenContainer.className = 'folder-children';
+    childrenContainer.style.display = folder.isExpanded ? 'block' : 'none';
+    childrenContainer.style.marginLeft = '20px';
+    childrenContainer.style.borderLeft = '1px dashed #ddd';
+    childrenContainer.style.paddingLeft = '10px';
+    
+    // Add child folders
+    childFolders.sort((a, b) => a.title.localeCompare(b.title)).forEach(childFolder => {
+        const childElement = createFolderElement(childFolder, allFolders, childrenContainer);
+        childrenContainer.appendChild(childElement);
+    });
+    
+    folderDiv.appendChild(childrenContainer);
+    
+    // Store reference
+    folderElements.set(folder.id, {
+        element: folderDiv,
+        content: folderContent,
+        children: childrenContainer,
+        isExpanded: folder.isExpanded || false
+    });
+    
+    return folderDiv;
+}
+
+// Create folder content (name, icon, toggle)
+function createFolderContent(folder, hasChildren) {
+    const folderContent = document.createElement('div');
+    folderContent.className = 'folder-content';
+    folderContent.style.cursor = 'pointer';
+    folderContent.style.padding = '5px 0';
+    folderContent.style.display = 'flex';
+    folderContent.style.alignItems = 'center';
+    
+    // Toggle button
+    const toggleSpan = document.createElement('span');
+    toggleSpan.className = 'folder-toggle';
+    toggleSpan.style.width = '20px';
+    toggleSpan.style.height = '20px';
+    toggleSpan.style.display = 'flex';
+    toggleSpan.style.alignItems = 'center';
+    toggleSpan.style.justifyContent = 'center';
+    toggleSpan.style.marginRight = '5px';
+    toggleSpan.style.fontSize = '12px';
+    toggleSpan.style.cursor = 'pointer';
+    
+    if (hasChildren) {
+        toggleSpan.innerHTML = folder.isExpanded ? '▼' : '▶';
+        toggleSpan.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleFolder(folder.id);
+        });
+    } else {
+        toggleSpan.innerHTML = '•';
+        toggleSpan.style.color = '#ccc';
     }
+    
+    // Folder icon
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'folder-icon';
+    iconSpan.innerHTML = hasChildren ? '📁' : '📂';
+    iconSpan.style.marginRight = '8px';
+    iconSpan.style.fontSize = '14px';
+    
+    // Folder name
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'folder-name';
+    nameSpan.textContent = folder.title;
+    nameSpan.style.flex = '1';
+    nameSpan.style.fontSize = '14px';
+    nameSpan.style.color = '#333';
+    
+    // Bookmark count
+    const countSpan = document.createElement('span');
+    countSpan.className = 'folder-count';
+    countSpan.textContent = folder.children || '0';
+    countSpan.style.fontSize = '11px';
+    countSpan.style.color = '#666';
+    countSpan.style.background = '#f0f0f0';
+    countSpan.style.padding = '2px 6px';
+    countSpan.style.borderRadius = '10px';
+    countSpan.style.marginLeft = '5px';
+    
+    // Assemble
+    folderContent.appendChild(toggleSpan);
+    folderContent.appendChild(iconSpan);
+    folderContent.appendChild(nameSpan);
+    folderContent.appendChild(countSpan);
+    
+    // Click handler for selection
+    folderContent.addEventListener('click', () => {
+        selectFolder(folder);
+    });
+    
+    return folderContent;
+}
+
+// Toggle folder expansion
+function toggleFolder(folderId) {
+    const folderData = folderElements.get(folderId);
+    if (!folderData) return;
+    
+    const isExpanding = !folderData.isExpanded;
+    folderData.isExpanded = isExpanding;
+    
+    // Update toggle icon
+    const toggleIcon = folderData.content.querySelector('.folder-toggle');
+    if (toggleIcon) {
+        toggleIcon.innerHTML = isExpanding ? '▼' : '▶';
+    }
+    
+    // Show/hide children
+    folderData.children.style.display = isExpanding ? 'block' : 'none';
+    
+    // Update folder icon if needed
+    const folderIcon = folderData.content.querySelector('.folder-icon');
+    if (folderIcon) {
+        folderIcon.innerHTML = isExpanding ? '📂' : '📁';
+    }
+}
+
+// Expand folder (without toggling)
+function expandFolder(folderId) {
+    const folderData = folderElements.get(folderId);
+    if (!folderData || folderData.isExpanded) return;
+    
+    toggleFolder(folderId);
 }
 
 // Select a folder
 function selectFolder(folder) {
     // Remove previous selection
-    document.querySelectorAll('.folder-node .folder-content').forEach(content => {
-        content.parentElement.classList.remove('selected');
+    document.querySelectorAll('.folder-content').forEach(content => {
+        content.style.background = 'transparent';
+        content.style.borderRadius = '0';
     });
     
-    // Add selection to clicked folder
-    const folderElement = document.querySelector(`.folder-node[data-id="${folder.id}"]`);
-    if (folderElement) {
-        folderElement.classList.add('selected');
+    // Highlight selected folder
+    const folderData = folderElements.get(folder.id);
+    if (folderData) {
+        folderData.content.style.background = '#e6f2ff';
+        folderData.content.style.borderRadius = '4px';
     }
     
     selectedFolder = folder;
@@ -216,7 +297,7 @@ async function refreshFolders() {
     console.log('Refreshing folders...');
     showLoading('Refreshing folders...');
     try {
-        await loadFolders();
+        await loadFolderTree();
         showSuccess('Folders refreshed successfully!');
     } catch (error) {
         console.error('Error refreshing folders:', error);
@@ -236,36 +317,43 @@ function loadFallbackFolders() {
             path: 'Bookmarks Bar',
             children: '?',
             level: 0,
-            hasChildren: true
+            parentId: null,
+            hasChildren: true,
+            isExpanded: false
         },
         {
             id: '2',
+            title: 'Work',
+            path: 'Bookmarks Bar/Work',
+            children: '?',
+            level: 1,
+            parentId: '1',
+            hasChildren: false,
+            isExpanded: false
+        },
+        {
+            id: '3',
+            title: 'Personal',
+            path: 'Bookmarks Bar/Personal',
+            children: '?',
+            level: 1,
+            parentId: '1',
+            hasChildren: false,
+            isExpanded: false
+        },
+        {
+            id: '4',
             title: 'Other Bookmarks',
             path: 'Other Bookmarks',
             children: '?',
             level: 0,
-            hasChildren: false
-        },
-        {
-            id: '3',
-            title: 'Mobile Bookmarks',
-            path: 'Mobile Bookmarks',
-            children: '?',
-            level: 0,
-            hasChildren: false
+            parentId: null,
+            hasChildren: false,
+            isExpanded: false
         }
     ];
     
     renderFolderTree(fallbackFolders);
-    
-    // Add click handler for manual entry
-    const manualEntry = document.createElement('div');
-    manualEntry.className = 'folder-node';
-    manualEntry.style.padding = '10px';
-    manualEntry.style.fontStyle = 'italic';
-    manualEntry.style.color = '#666';
-    manualEntry.textContent = 'Type folder path manually above →';
-    treeContainer.appendChild(manualEntry);
 }
 
 // Load bookmarks for selected folder
@@ -600,5 +688,4 @@ function isValidUrl(string) {
     }
 }
 
-// Add debug logging
 console.log('Popup script loaded successfully');
