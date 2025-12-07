@@ -5,182 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bookmark Manager</title>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        /* Keep all existing styles, add these new styles: */
         
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            width: 450px;
-            min-height: 600px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 20px;
-        }
-        
-        .container {
-            background: white;
-            border-radius: 12px;
-            padding: 25px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-        }
-        
-        h1 {
-            color: #333;
-            margin-bottom: 20px;
-            text-align: center;
-            font-size: 24px;
-        }
-        
-        h2 {
-            color: #555;
-            margin: 15px 0 10px;
-            font-size: 18px;
-            border-bottom: 2px solid #f0f0f0;
-            padding-bottom: 5px;
-        }
-        
-        .section {
-            margin: 20px 0;
-            padding: 15px;
-            background: #f9f9f9;
-            border-radius: 8px;
-            border-left: 4px solid #667eea;
-        }
-        
-        label {
-            display: block;
-            margin: 10px 0 5px;
-            color: #666;
-            font-weight: 600;
-        }
-        
-        input, select, textarea {
-            width: 100%;
-            padding: 10px;
-            margin: 5px 0 15px;
-            border: 2px solid #e0e0e0;
-            border-radius: 6px;
-            font-size: 14px;
-            transition: border-color 0.3s;
-        }
-        
-        input:focus, select:focus, textarea:focus {
-            outline: none;
-            border-color: #667eea;
-        }
-        
-        button {
-            width: 100%;
-            padding: 12px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-            margin: 5px 0;
-        }
-        
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-        }
-        
-        button:active {
-            transform: translateY(0);
-        }
-        
-        .secondary-btn {
-            background: #6c757d;
-        }
-        
-        .success-btn {
-            background: #28a745;
-        }
-        
-        .danger-btn {
-            background: #dc3545;
-        }
-        
-        .result-container {
-            margin-top: 20px;
-            max-height: 300px;
-            overflow-y: auto;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            padding: 15px;
-            background: #fff;
-        }
-        
-        pre {
-            white-space: pre-wrap;
-            word-wrap: break-word;
-            font-size: 12px;
-            line-height: 1.4;
-        }
-        
-        .bookmark-item {
-            padding: 8px;
-            margin: 5px 0;
-            background: #f8f9fa;
-            border-radius: 4px;
-            border-left: 3px solid #667eea;
-        }
-        
-        .bookmark-item strong {
-            color: #333;
-            display: block;
-            margin-bottom: 5px;
-        }
-        
-        .bookmark-item a {
-            color: #667eea;
-            text-decoration: none;
-            font-size: 12px;
-            word-break: break-all;
-        }
-        
-        .bookmark-item a:hover {
-            text-decoration: underline;
-        }
-        
-        .loading {
-            text-align: center;
-            padding: 20px;
-            color: #666;
-        }
-        
-        .error {
-            color: #dc3545;
-            background: #ffe6e6;
-            padding: 10px;
-            border-radius: 4px;
-            margin: 10px 0;
-        }
-        
-        .success {
-            color: #28a745;
-            background: #e6ffe6;
-            padding: 10px;
-            border-radius: 4px;
-            margin: 10px 0;
-        }
-        
-        .folder-selector {
-            margin-bottom: 15px;
-        }
-        
-        .folder-selector button {
-            width: auto;
-            padding: 10px 15px;
-        }
-        
-        /* Tree View Styles */
-        .folder-tree {
+        .bookmark-list {
             max-height: 200px;
             overflow-y: auto;
             border: 1px solid #ddd;
@@ -190,133 +17,136 @@
             margin-bottom: 15px;
         }
         
-        .folder-node {
-            padding: 5px 0;
-            cursor: pointer;
-            user-select: none;
-        }
-        
-        .folder-node:hover {
-            background-color: #f0f0f0;
-        }
-        
-        .folder-node.selected {
-            background-color: #e6f2ff;
+        .bookmark-list-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: #f8f9fa;
             border-radius: 4px;
-        }
-        
-        .folder-content {
+            border-left: 3px solid #667eea;
             display: flex;
             align-items: center;
-            padding: 5px 0;
+            justify-content: space-between;
         }
         
-        .folder-toggle {
-            width: 20px;
-            height: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-right: 5px;
-            font-size: 12px;
-            color: #666;
+        .bookmark-list-item.selected {
+            background: #e6f2ff;
+            border-left-color: #28a745;
         }
         
-        .folder-icon {
-            margin-right: 8px;
-            color: #667eea;
-            font-size: 14px;
-        }
-        
-        .folder-name {
+        .bookmark-list-info {
             flex: 1;
-            font-size: 14px;
-            color: #333;
         }
         
-        .folder-count {
+        .bookmark-list-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 3px;
+        }
+        
+        .bookmark-list-url {
             font-size: 11px;
             color: #666;
-            background: #f0f0f0;
-            padding: 2px 6px;
-            border-radius: 10px;
-            margin-left: 5px;
+            word-break: break-all;
         }
         
-        .tree-indent {
-            width: 20px;
-            display: inline-block;
+        .bookmark-list-checkbox {
+            margin-right: 10px;
         }
         
-        .empty-folder {
-            color: #999;
-            font-style: italic;
-            padding: 10px;
-            text-align: center;
+        .batch-update-section {
+            background: #f0f8ff;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 15px;
+            border: 1px solid #d1e7ff;
         }
         
-        .folder-path-display {
-            background: #f8f9fa;
-            padding: 8px 12px;
-            border-radius: 4px;
-            margin-top: 10px;
-            font-family: monospace;
+        .batch-url-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .batch-url-input input {
+            flex: 1;
+        }
+        
+        .batch-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .batch-actions button {
+            flex: 1;
+        }
+        
+        .select-all-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .select-all-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .selected-count {
             font-size: 12px;
             color: #666;
+            background: #f0f0f0;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+        
+        .url-mapping-item {
+            background: #f9f9f9;
             border: 1px solid #e0e0e0;
-        }
-
-        .folder-children {
-            transition: max-height 0.3s ease;
-            overflow: hidden;
-        }
-
-        .folder-node {
-            margin: 2px 0;
-        }
-
-        .folder-content:hover {
-            background-color: #f5f5f5;
             border-radius: 4px;
+            padding: 10px;
+            margin: 5px 0;
         }
-
-        .folder-toggle {
-            transition: transform 0.2s ease;
+        
+        .url-mapping-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
         }
-
-        .folder-toggle:hover {
-            color: #667eea;
+        
+        .url-mapping-original {
+            font-size: 11px;
+            color: #666;
+            word-break: break-all;
+            margin-bottom: 5px;
         }
-
-        /* Visual hierarchy lines */
-        .folder-children {
-            position: relative;
+        
+        .url-mapping-new {
+            font-size: 11px;
+            color: #28a745;
+            word-break: break-all;
         }
-
-        .folder-children::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            width: 1px;
-            background: linear-gradient(to bottom, #ddd, transparent 20px);
+        
+        /* Add to existing CSS */
+        .section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
         }
-
-        /* Animation for expanding */
-        @keyframes slideDown {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        
+        /* Update section specific */
+        .update-section {
+            border-left-color: #28a745;
         }
-
-        .folder-children[style*="display: block"] > .folder-node {
-            animation: slideDown 0.2s ease-out;
+        
+        .update-section h2 {
+            color: #28a745;
         }
     </style>
 </head>
@@ -337,6 +167,7 @@
             
             <div class="folder-path-display">
                 Selected: <span id="selectedFolderPath">None</span>
+                <span id="bookmarkCount" style="margin-left: 10px; font-size: 12px; color: #666;"></span>
             </div>
             
             <input type="text" id="folderPath" placeholder="Or enter folder path manually" style="margin-top: 10px;">
@@ -350,22 +181,83 @@
         </div>
         
         <!-- Update Section -->
-        <div class="section">
+        <div class="section update-section">
             <h2>3. Update Bookmarks</h2>
-            <label for="bookmarkSelect">Select Bookmark:</label>
-            <select id="bookmarkSelect">
-                <option value="">Select a folder first</option>
-            </select>
             
-            <label for="newUrl">New URL:</label>
-            <input type="text" id="newUrl" placeholder="https://example.com">
+            <!-- Single Bookmark Update -->
+            <div style="margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #eee;">
+                <h3 style="color: #555; margin-bottom: 10px;">Single Bookmark</h3>
+                <label for="bookmarkSelect">Select Bookmark:</label>
+                <select id="bookmarkSelect">
+                    <option value="">Select a folder first</option>
+                </select>
+                
+                <div id="selectedBookmarkInfo" style="display: none; margin: 10px 0; padding: 10px; background: #f0f8ff; border-radius: 4px;">
+                    <strong>Selected: <span id="selectedBookmarkName"></span></strong><br>
+                    <small>Current URL: <span id="selectedBookmarkUrl"></span></small>
+                </div>
+                
+                <label for="newUrl">New URL:</label>
+                <input type="text" id="newUrl" placeholder="https://example.com">
+                
+                <button id="updateSelectedBtn" class="secondary-btn">🔄 Update Single URL</button>
+                
+                <div style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 15px;">
+                    <label for="bookmarkName">Or update by name:</label>
+                    <input type="text" id="bookmarkName" placeholder="Bookmark Name">
+                    <button id="updateByNameBtn" class="secondary-btn">🔍 Update by Name</button>
+                </div>
+            </div>
             
-            <button id="updateSelectedBtn" class="secondary-btn">🔄 Update URL</button>
-            
-            <div style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 15px;">
-                <label for="bookmarkName">Or update by name:</label>
-                <input type="text" id="bookmarkName" placeholder="Bookmark Name">
-                <button id="updateByNameBtn" class="secondary-btn">🔍 Update by Name</button>
+            <!-- Batch Update Section -->
+            <div class="batch-update-section">
+                <h3 style="color: #555; margin-bottom: 15px;">📋 Batch Update (Selected Folder)</h3>
+                
+                <!-- Bookmark List with Checkboxes -->
+                <div id="bookmarkListContainer" style="display: none;">
+                    <div class="select-all-row">
+                        <div class="select-all-checkbox">
+                            <input type="checkbox" id="selectAllBookmarks">
+                            <label for="selectAllBookmarks" style="margin: 0; font-weight: 600;">Select All</label>
+                        </div>
+                        <div class="selected-count">
+                            Selected: <span id="selectedBookmarksCount">0</span> / <span id="totalBookmarksCount">0</span>
+                        </div>
+                    </div>
+                    
+                    <div class="bookmark-list" id="bookmarkList">
+                        <!-- Bookmark items will be inserted here -->
+                    </div>
+                </div>
+                
+                <!-- URL Pattern Replacement -->
+                <div style="margin-top: 20px;">
+                    <h4 style="color: #555; margin-bottom: 10px;">🔧 URL Pattern Replacement</h4>
+                    
+                    <div class="batch-url-input">
+                        <input type="text" id="findPattern" placeholder="Find pattern (e.g., old-domain.com)">
+                        <input type="text" id="replacePattern" placeholder="Replace with (e.g., new-domain.com)">
+                    </div>
+                    
+                    <div id="urlMappingPreview" style="display: none;">
+                        <h5 style="color: #666; margin: 10px 0 5px;">Preview Changes:</h5>
+                        <div id="mappingPreviewList" style="max-height: 150px; overflow-y: auto;">
+                            <!-- Preview items will be inserted here -->
+                        </div>
+                    </div>
+                    
+                    <div class="batch-actions">
+                        <button id="previewChangesBtn" class="secondary-btn">👁️ Preview Changes</button>
+                        <button id="applyChangesBtn" class="success-btn">✅ Apply to Selected</button>
+                    </div>
+                    
+                    <!-- Bulk URL Update -->
+                    <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #d1e7ff;">
+                        <h4 style="color: #555; margin-bottom: 10px;">📝 Set Same URL for All</h4>
+                        <input type="text" id="bulkNewUrl" placeholder="New URL for all selected bookmarks" style="margin-bottom: 10px;">
+                        <button id="bulkUpdateBtn" class="success-btn">🚀 Set Same URL for Selected</button>
+                    </div>
+                </div>
             </div>
         </div>
         

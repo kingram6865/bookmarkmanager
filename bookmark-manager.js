@@ -112,7 +112,7 @@ class ChromeBookmarkManager {
                 level: level,
                 parentId: parentId,
                 hasChildren: hasSubfolders,
-                isExpanded: false, // Start collapsed
+                isExpanded: false,
                 childrenIds: node.children 
                   ? node.children.filter(child => !child.url).map(child => child.id)
                   : []
@@ -250,6 +250,34 @@ class ChromeBookmarkManager {
   }
 
   /**
+   * Batch update multiple bookmarks
+   * @param {Array} updates - Array of {id, newUrl} objects
+   * @returns {Promise<Array>} Array of updated bookmarks
+   */
+  async batchUpdateBookmarks(updates) {
+    const results = [];
+    
+    for (const update of updates) {
+      try {
+        const updated = await this.updateBookmarkUrl(update.id, update.newUrl);
+        results.push({
+          success: true,
+          bookmark: updated,
+          id: update.id
+        });
+      } catch (error) {
+        results.push({
+          success: false,
+          error: error.message,
+          id: update.id
+        });
+      }
+    }
+    
+    return results;
+  }
+
+  /**
    * Update bookmark URL by name (title)
    * @param {string} bookmarkName - Name/title of the bookmark
    * @param {string} newUrl - New URL
@@ -274,6 +302,37 @@ class ChromeBookmarkManager {
     }
     
     return this.updateBookmarkUrl(matchingBookmarks[0].id, newUrl);
+  }
+
+  /**
+   * Generate URL replacements based on pattern
+   * @param {Array} bookmarks - Bookmarks to update
+   * @param {string} findPattern - Pattern to find in URLs
+   * @param {string} replacePattern - Pattern to replace with
+   * @returns {Array} Array of {id, originalUrl, newUrl} objects
+   */
+  generateUrlReplacements(bookmarks, findPattern, replacePattern) {
+    if (!findPattern) {
+      throw new Error('Find pattern is required');
+    }
+    
+    const replacements = [];
+    
+    bookmarks.forEach(bookmark => {
+      const newUrl = bookmark.url.replace(new RegExp(findPattern, 'gi'), replacePattern);
+      
+      // Only include if URL actually changes
+      if (newUrl !== bookmark.url) {
+        replacements.push({
+          id: bookmark.id,
+          title: bookmark.title,
+          originalUrl: bookmark.url,
+          newUrl: newUrl
+        });
+      }
+    });
+    
+    return replacements;
   }
 
   /**
@@ -315,5 +374,23 @@ class ChromeBookmarkManager {
     URL.revokeObjectURL(url);
     
     console.log(`Bookmarks saved to ${filename}`);
+  }
+
+  /**
+   * Print bookmarks in a readable format
+   * @param {Array} bookmarks - Bookmarks to print
+   */
+  printBookmarks(bookmarks) {
+    console.log('='.repeat(80));
+    console.log('BOOKMARKS:');
+    console.log('='.repeat(80));
+    
+    bookmarks.forEach((bm, index) => {
+      console.log(`${index + 1}. ${bm.name}`);
+      console.log(`   URL: ${bm.url}`);
+      console.log(`   Path: ${bm.path}`);
+      console.log(`   ID: ${bm.id}`);
+      console.log('-'.repeat(80));
+    });
   }
 }
