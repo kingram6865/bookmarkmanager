@@ -197,7 +197,7 @@
                 <select id="folderSelect">
                     <option value="">Loading folders...</option>
                 </select>
-                <button onclick="refreshFolders()" title="Refresh folders">⟳</button>
+                <button id="refreshFoldersBtn" title="Refresh folders">⟳</button>
             </div>
             <input type="text" id="folderPath" placeholder="Or enter folder path (e.g., Bookmarks Bar/Work)">
         </div>
@@ -205,8 +205,8 @@
         <!-- Export Section -->
         <div class="section">
             <h2>2. Export Bookmarks</h2>
-            <button onclick="exportBookmarks()" class="success-btn">📥 Export to JSON</button>
-            <button onclick="previewBookmarks()" class="secondary-btn">👁️ Preview Bookmarks</button>
+            <button id="exportBtn" class="success-btn">📥 Export to JSON</button>
+            <button id="previewBtn" class="secondary-btn">👁️ Preview Bookmarks</button>
         </div>
         
         <!-- Update Section -->
@@ -220,12 +220,12 @@
             <label for="newUrl">New URL:</label>
             <input type="text" id="newUrl" placeholder="https://example.com">
             
-            <button onclick="updateSelectedBookmark()" class="secondary-btn">🔄 Update URL</button>
+            <button id="updateSelectedBtn" class="secondary-btn">🔄 Update URL</button>
             
             <div style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 15px;">
                 <label for="bookmarkName">Or update by name:</label>
                 <input type="text" id="bookmarkName" placeholder="Bookmark Name">
-                <button onclick="updateBookmarkByName()" class="secondary-btn">🔍 Update by Name</button>
+                <button id="updateByNameBtn" class="secondary-btn">🔍 Update by Name</button>
             </div>
         </div>
         
@@ -235,287 +235,12 @@
             <div id="results" class="result-container">
                 <div class="loading">Results will appear here...</div>
             </div>
-            <button onclick="clearResults()" class="danger-btn">🗑️ Clear Results</button>
-            <button onclick="saveResults()" class="success-btn">💾 Save as File</button>
+            <button id="clearResultsBtn" class="danger-btn">🗑️ Clear Results</button>
+            <button id="saveResultsBtn" class="success-btn">💾 Save as File</button>
         </div>
     </div>
 
     <script src="bookmark-manager.js"></script>
-    <script>
-        // Initialize manager
-        const manager = new ChromeBookmarkManager();
-        let currentBookmarks = [];
-        
-        // Initialize on page load
-        document.addEventListener('DOMContentLoaded', async () => {
-            await loadFolders();
-            await loadBookmarks();
-        });
-        
-        // Load available folders
-        async function loadFolders() {
-            try {
-                const folders = await manager.getAllFolders();
-                const select = document.getElementById('folderSelect');
-                const folderPath = document.getElementById('folderPath');
-                
-                select.innerHTML = '<option value="">Select a folder...</option>';
-                folders.forEach(folder => {
-                    const option = document.createElement('option');
-                    option.value = folder.path;
-                    option.textContent = `${folder.path} (${folder.children} items)`;
-                    select.appendChild(option);
-                });
-                
-                // Auto-fill folder path when selection changes
-                select.addEventListener('change', () => {
-                    if (select.value) {
-                        folderPath.value = select.value;
-                        loadBookmarks();
-                    }
-                });
-                
-            } catch (error) {
-                showError(`Failed to load folders: ${error.message}`);
-            }
-        }
-        
-        // Refresh folders list
-        async function refreshFolders() {
-            showLoading('Refreshing folders...');
-            await loadFolders();
-            showSuccess('Folders refreshed successfully!');
-        }
-        
-        // Load bookmarks for selected folder
-        async function loadBookmarks() {
-            const folderPath = document.getElementById('folderPath').value;
-            if (!folderPath) return;
-            
-            const select = document.getElementById('bookmarkSelect');
-            select.innerHTML = '<option value="">Loading bookmarks...</option>';
-            
-            try {
-                currentBookmarks = await manager.getBookmarksByFolder(folderPath);
-                
-                select.innerHTML = '<option value="">Select a bookmark...</option>';
-                currentBookmarks.forEach(bookmark => {
-                    const option = document.createElement('option');
-                    option.value = bookmark.id;
-                    option.textContent = `${bookmark.title} - ${bookmark.url}`;
-                    select.appendChild(option);
-                });
-                
-                // Auto-fill URL when bookmark is selected
-                select.addEventListener('change', () => {
-                    const selectedId = select.value;
-                    if (selectedId) {
-                        const bookmark = currentBookmarks.find(b => b.id === selectedId);
-                        if (bookmark) {
-                            document.getElementById('newUrl').value = bookmark.url;
-                        }
-                    }
-                });
-                
-            } catch (error) {
-                select.innerHTML = '<option value="">Error loading bookmarks</option>';
-                showError(`Failed to load bookmarks: ${error.message}`);
-            }
-        }
-        
-        // Export bookmarks to JSON
-        async function exportBookmarks() {
-            const folderPath = document.getElementById('folderPath').value;
-            if (!folderPath) {
-                showError('Please select or enter a folder path');
-                return;
-            }
-            
-            try {
-                showLoading(`Exporting bookmarks from "${folderPath}"...`);
-                const bookmarks = await manager.exportFolderToJSON(folderPath);
-                
-                // Display results
-                displayBookmarks(bookmarks);
-                showSuccess(`Exported ${bookmarks.length} bookmarks successfully!`);
-                
-                // Save to file
-                const filename = `bookmarks_${folderPath.replace(/[\/\\]/g, '_')}_${Date.now()}.json`;
-                manager.saveToFile(bookmarks, filename);
-                
-            } catch (error) {
-                showError(`Export failed: ${error.message}`);
-            }
-        }
-        
-        // Preview bookmarks
-        async function previewBookmarks() {
-            const folderPath = document.getElementById('folderPath').value;
-            if (!folderPath) {
-                showError('Please select or enter a folder path');
-                return;
-            }
-            
-            try {
-                showLoading(`Loading bookmarks from "${folderPath}"...`);
-                const bookmarks = await manager.getBookmarksByFolder(folderPath);
-                
-                // Display results
-                displayBookmarks(bookmarks.map(b => ({
-                    id: b.id,
-                    name: b.title,
-                    url: b.url,
-                    path: b.path
-                })));
-                
-                showSuccess(`Found ${bookmarks.length} bookmarks`);
-                
-            } catch (error) {
-                showError(`Failed to load bookmarks: ${error.message}`);
-            }
-        }
-        
-        // Update selected bookmark
-        async function updateSelectedBookmark() {
-            const bookmarkId = document.getElementById('bookmarkSelect').value;
-            const newUrl = document.getElementById('newUrl').value;
-            
-            if (!bookmarkId) {
-                showError('Please select a bookmark');
-                return;
-            }
-            
-            if (!newUrl) {
-                showError('Please enter a new URL');
-                return;
-            }
-            
-            try {
-                showLoading(`Updating bookmark...`);
-                const updated = await manager.updateBookmarkUrl(bookmarkId, newUrl);
-                showSuccess(`Bookmark updated successfully!`);
-                
-                // Update display
-                const resultDiv = document.createElement('div');
-                resultDiv.className = 'success';
-                resultDiv.innerHTML = `
-                    <strong>✓ Updated: ${updated.title}</strong><br>
-                    <small>New URL: ${newUrl}</small>
-                `;
-                document.getElementById('results').prepend(resultDiv);
-                
-                // Refresh bookmarks list
-                await loadBookmarks();
-                
-            } catch (error) {
-                showError(`Update failed: ${error.message}`);
-            }
-        }
-        
-        // Update bookmark by name
-        async function updateBookmarkByName() {
-            const bookmarkName = document.getElementById('bookmarkName').value;
-            const newUrl = document.getElementById('newUrl').value;
-            const folderPath = document.getElementById('folderPath').value || null;
-            
-            if (!bookmarkName || !newUrl) {
-                showError('Please enter both bookmark name and new URL');
-                return;
-            }
-            
-            try {
-                showLoading(`Searching for "${bookmarkName}"...`);
-                const updated = await manager.updateBookmarkUrlByName(bookmarkName, newUrl, folderPath);
-                showSuccess(`Bookmark updated successfully!`);
-                
-                // Update display
-                const resultDiv = document.createElement('div');
-                resultDiv.className = 'success';
-                resultDiv.innerHTML = `
-                    <strong>✓ Updated: ${updated.title}</strong><br>
-                    <small>New URL: ${newUrl}</small>
-                `;
-                document.getElementById('results').prepend(resultDiv);
-                
-                // Refresh bookmarks list
-                await loadBookmarks();
-                
-            } catch (error) {
-                showError(`Update failed: ${error.message}`);
-            }
-        }
-        
-        // Display bookmarks in results section
-        function displayBookmarks(bookmarks) {
-            const resultsDiv = document.getElementById('results');
-            resultsDiv.innerHTML = '';
-            
-            if (bookmarks.length === 0) {
-                resultsDiv.innerHTML = '<div class="loading">No bookmarks found in this folder</div>';
-                return;
-            }
-            
-            bookmarks.forEach(bookmark => {
-                const itemDiv = document.createElement('div');
-                itemDiv.className = 'bookmark-item';
-                itemDiv.innerHTML = `
-                    <strong>${bookmark.name}</strong>
-                    <a href="${bookmark.url}" target="_blank">${bookmark.url}</a>
-                    <small>Path: ${bookmark.path}</small>
-                    <small>ID: ${bookmark.id}</small>
-                `;
-                resultsDiv.appendChild(itemDiv);
-            });
-        }
-        
-        // Clear results
-        function clearResults() {
-            document.getElementById('results').innerHTML = 
-                '<div class="loading">Results cleared...</div>';
-        }
-        
-        // Save results to file
-        function saveResults() {
-            if (currentBookmarks.length === 0) {
-                showError('No bookmarks to save');
-                return;
-            }
-            
-            const folderPath = document.getElementById('folderPath').value || 'bookmarks';
-            const filename = `bookmarks_${folderPath.replace(/[\/\\]/g, '_')}_${Date.now()}.json`;
-            
-            const bookmarksToSave = currentBookmarks.map(b => ({
-                id: b.id,
-                name: b.title,
-                url: b.url,
-                path: b.path
-            }));
-            
-            manager.saveToFile(bookmarksToSave, filename);
-            showSuccess(`Saved to ${filename}`);
-        }
-        
-        // Helper functions for displaying messages
-        function showLoading(message) {
-            const resultsDiv = document.getElementById('results');
-            resultsDiv.innerHTML = `<div class="loading">${message}</div>`;
-        }
-        
-        function showSuccess(message) {
-            const resultsDiv = document.getElementById('results');
-            const successDiv = document.createElement('div');
-            successDiv.className = 'success';
-            successDiv.textContent = message;
-            resultsDiv.prepend(successDiv);
-        }
-        
-        function showError(message) {
-            const resultsDiv = document.getElementById('results');
-            const errorDiv = document.createElement('div');
-            errorDiv.className = 'error';
-            errorDiv.textContent = message;
-            resultsDiv.prepend(errorDiv);
-        }
-    </script>
+    <script src="popup-script.js"></script>
 </body>
 </html>
