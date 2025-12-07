@@ -7,12 +7,7 @@ class ChromeBookmarkManager {
   constructor() {
     this.bookmarks = [];
     this.folderPath = '';
-    this.initialize();
-  }
-
-  initialize() {
     console.log('Bookmark Manager initialized');
-    this.loadBookmarks();
   }
 
   /**
@@ -56,6 +51,39 @@ class ChromeBookmarkManager {
     });
     
     return flatList;
+  }
+
+  /**
+   * Get all bookmark folders
+   * @returns {Promise<Array>} Array of folder objects
+   */
+  async getAllFolders() {
+    return new Promise((resolve) => {
+      chrome.bookmarks.getTree((bookmarkTreeNodes) => {
+        const folders = [];
+        
+        const findFolders = (nodes, path = '') => {
+          nodes.forEach((node) => {
+            if (!node.url && node.title) { // It's a folder
+              const currentPath = path ? `${path}/${node.title}` : node.title;
+              folders.push({
+                id: node.id,
+                title: node.title,
+                path: currentPath,
+                children: node.children?.length || 0
+              });
+              
+              if (node.children) {
+                findFolders(node.children, currentPath);
+              }
+            }
+          });
+        };
+        
+        findFolders(bookmarkTreeNodes);
+        resolve(folders);
+      });
+    });
   }
 
   /**
@@ -205,14 +233,4 @@ class ChromeBookmarkManager {
       console.log('-'.repeat(80));
     });
   }
-}
-
-// Export for use in other modules
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = ChromeBookmarkManager;
-}
-
-// Browser usage
-if (typeof window !== 'undefined') {
-  window.BookmarkManager = ChromeBookmarkManager;
 }
