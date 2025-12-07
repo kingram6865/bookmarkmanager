@@ -6,7 +6,7 @@
 class ChromeBookmarkManager {
   constructor() {
     this.bookmarks = [];
-    this.folderPath = '';
+    this.folders = [];
     console.log('Bookmark Manager initialized');
   }
 
@@ -67,8 +67,8 @@ class ChromeBookmarkManager {
   }
 
   /**
-   * Get all bookmark folders
-   * @returns {Promise<Array>} Array of folder objects
+   * Get all bookmark folders in hierarchical structure
+   * @returns {Promise<Array>} Array of folder objects with hierarchy
    */
   async getAllFolders() {
     return new Promise((resolve, reject) => {
@@ -78,46 +78,83 @@ class ChromeBookmarkManager {
           return;
         }
         
-        const folders = [];
-        
-        const findFolders = (nodes, path = '') => {
+        this.folders = [];
+        const findFolders = (nodes, parentPath = '', level = 0, parentId = null) => {
           nodes.forEach((node) => {
             // Skip the root node which has no title
             if (!node.title && !node.url) {
               if (node.children) {
-                findFolders(node.children, '');
+                findFolders(node.children, '', 0, node.id);
               }
               return;
             }
             
-            // Check if it's a folder (no URL but has children or is a container)
-            const isFolder = !node.url || node.children;
+            // Check if it's a folder (no URL or has children)
+            const isFolder = !node.url;
             if (isFolder && node.title) {
-              const currentPath = path ? `${path}/${node.title}` : node.title;
+              const currentPath = parentPath ? `${parentPath}/${node.title}` : node.title;
               
-              // Count bookmark items in this folder
+              // Count bookmark items in this folder (excluding subfolders)
               const bookmarkCount = this.countBookmarksInNode(node);
               
-              folders.push({
+              const folder = {
                 id: node.id,
                 title: node.title,
                 path: currentPath,
-                children: bookmarkCount
-              });
+                children: bookmarkCount,
+                level: level,
+                parentId: parentId,
+                hasChildren: node.children && node.children.some(child => !child.url),
+                isExpanded: level < 2 // Auto-expand first two levels
+              };
               
-              // Recurse into children
+              this.folders.push(folder);
+              
+              // Recurse into children (folders only)
               if (node.children) {
-                findFolders(node.children, currentPath);
+                findFolders(node.children, currentPath, level + 1, node.id);
               }
             }
           });
         };
         
         findFolders(bookmarkTreeNodes);
-        console.log(`Found ${folders.length} folders`);
-        resolve(folders);
+        console.log(`Found ${this.folders.length} folders`);
+        resolve(this.folders);
       });
     });
+  }
+
+  /**
+   * Get folders in hierarchical tree structure
+   * @returns {Promise<Array>} Tree structure of folders
+   */
+  async getFolderTree() {
+    const folders = await this.getAllFolders();
+    
+    // Build tree structure
+    const folderMap = {};
+    const tree = [];
+    
+    // First pass: create map and find root folders
+    folders.forEach(folder => {
+      folderMap[folder.id] = {
+        ...folder,
+        children: []
+      };
+    });
+    
+    // Second pass: build tree
+    folders.forEach(folder => {
+      const folderNode = folderMap[folder.id];
+      if (folder.parentId && folderMap[folder.parentId]) {
+        folderMap[folder.parentId].children.push(folderNode);
+      } else {
+        tree.push(folderNode);
+      }
+    });
+    
+    return tree;
   }
 
   /**
@@ -133,7 +170,10 @@ class ChromeBookmarkManager {
     
     if (node.children) {
       node.children.forEach(child => {
-        count += this.countBookmarksInNode(child);
+        if (child.url) {
+          // Count bookmarks, not folders
+          count++;
+        }
       });
     }
     

@@ -5,6 +5,7 @@
 // Initialize manager
 let manager = null;
 let currentBookmarks = [];
+let selectedFolder = null;
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', async () => {
@@ -22,7 +23,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 // Initialize UI components
 async function initializeUI() {
     await loadFolders();
-    await loadBookmarks();
     setupEventListeners();
 }
 
@@ -57,86 +57,158 @@ function setupEventListeners() {
         }
     });
     
-    // Folder selection auto-fill
-    document.getElementById('folderSelect').addEventListener('change', function() {
-        if (this.value) {
-            document.getElementById('folderPath').value = this.value;
-            loadBookmarks();
-        }
-    });
-    
     console.log('Event listeners set up');
 }
 
-// Load available folders
+// Load folders in hierarchical view
 async function loadFolders() {
     console.log('Loading folders...');
     try {
         const folders = await manager.getAllFolders();
-        const select = document.getElementById('folderSelect');
-        
-        console.log(`Found ${folders.length} folders`);
-        
-        // Clear and populate the dropdown
-        select.innerHTML = '<option value="">Select a folder...</option>';
-        
-        if (folders.length === 0) {
-            select.innerHTML += '<option value="">No folders found</option>';
-            return;
-        }
-        
-        // Sort folders by path for better organization
-        folders.sort((a, b) => a.path.localeCompare(b.path));
-        
-        folders.forEach(folder => {
-            const option = document.createElement('option');
-            option.value = folder.path;
-            
-            // Create a more readable display text
-            const indent = folder.path.split('/').length - 1;
-            const indentText = '  '.repeat(indent);
-            const displayName = folder.title || folder.path.split('/').pop();
-            
-            option.textContent = `${indentText}${displayName} (${folder.children} items)`;
-            option.title = folder.path; // Show full path on hover
-            
-            select.appendChild(option);
-        });
-        
+        renderFolderTree(folders);
         console.log('Folders loaded successfully');
-        
     } catch (error) {
         console.error('Error loading folders:', error);
         showError(`Failed to load folders: ${error.message}`);
-        
-        // Fallback: Load basic folders directly
         loadFallbackFolders();
     }
 }
 
-// Fallback folder loading if getAllFolders fails
-function loadFallbackFolders() {
-    console.log('Loading fallback folders...');
-    const select = document.getElementById('folderSelect');
+// Render folder tree
+function renderFolderTree(folders) {
+    const treeContainer = document.getElementById('folderTree');
     
-    // Clear and add basic options
-    select.innerHTML = '<option value="">Select a folder...</option>';
+    if (!folders || folders.length === 0) {
+        treeContainer.innerHTML = '<div class="empty-folder">No folders found</div>';
+        return;
+    }
     
-    // Add common Chrome bookmark folders
-    const commonFolders = [
-        { path: 'Bookmarks Bar', children: 'bookmarks bar' },
-        { path: 'Other Bookmarks', children: 'other bookmarks' },
-        { path: 'Mobile Bookmarks', children: 'mobile bookmarks' }
-    ];
+    // Clear container
+    treeContainer.innerHTML = '';
     
-    commonFolders.forEach(folder => {
-        const option = document.createElement('option');
-        option.value = folder.path;
-        option.textContent = `${folder.path} (${folder.children})`;
-        select.appendChild(option);
+    // Sort folders by level and title
+    folders.sort((a, b) => {
+        if (a.level !== b.level) return a.level - b.level;
+        return a.title.localeCompare(b.title);
     });
     
-    console.log('Fallback folders loaded');
+    // Group folders by level for hierarchical display
+    const folderMap = new Map();
+    folders.forEach(folder => {
+        if (!folderMap.has(folder.level)) {
+            folderMap.set(folder.level, []);
+        }
+        folderMap.get(folder.level).push(folder);
+    });
+    
+    // Render folders
+    folders.forEach(folder => {
+        // Create folder element
+        const folderDiv = document.createElement('div');
+        folderDiv.className = 'folder-node';
+        folderDiv.dataset.id = folder.id;
+        folderDiv.dataset.path = folder.path;
+        
+        // Indentation based on level
+        const indent = folder.level * 20;
+        
+        const folderContent = document.createElement('div');
+        folderContent.className = 'folder-content';
+        folderContent.style.paddingLeft = `${indent}px`;
+        folderContent.style.cursor = 'pointer';
+        
+        // Toggle button for folders with children
+        const toggleSpan = document.createElement('span');
+        toggleSpan.className = 'folder-toggle';
+        
+        if (folder.hasChildren) {
+            toggleSpan.innerHTML = '▶';
+            toggleSpan.style.cursor = 'pointer';
+            toggleSpan.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleFolder(folder.id);
+            });
+        } else {
+            toggleSpan.innerHTML = '•';
+            toggleSpan.style.color = '#ccc';
+        }
+        
+        // Folder icon
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'folder-icon';
+        iconSpan.innerHTML = folder.hasChildren ? '📁' : '📂';
+        
+        // Folder name
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'folder-name';
+        nameSpan.textContent = folder.title;
+        
+        // Bookmark count
+        const countSpan = document.createElement('span');
+        countSpan.className = 'folder-count';
+        countSpan.textContent = folder.children || '0';
+        
+        // Assemble folder content
+        folderContent.appendChild(toggleSpan);
+        folderContent.appendChild(iconSpan);
+        folderContent.appendChild(nameSpan);
+        folderContent.appendChild(countSpan);
+        
+        folderDiv.appendChild(folderContent);
+        
+        // Add click handler for selection
+        folderContent.addEventListener('click', () => {
+            selectFolder(folder);
+        });
+        
+        // Add to container
+        treeContainer.appendChild(folderDiv);
+    });
+    
+    // Auto-select first folder if none selected
+    if (!selectedFolder && folders.length > 0) {
+        const mainFolders = folders.filter(f => f.level === 0);
+        if (mainFolders.length > 0) {
+            setTimeout(() => selectFolder(mainFolders[0]), 100);
+        }
+    }
+}
+
+// Toggle folder expansion (simplified version)
+function toggleFolder(folderId) {
+    const folderElement = document.querySelector(`.folder-node[data-id="${folderId}"] .folder-toggle`);
+    if (folderElement) {
+        if (folderElement.textContent === '▶') {
+            folderElement.textContent = '▼';
+            // In a more advanced version, you would load and show children here
+        } else {
+            folderElement.textContent = '▶';
+            // In a more advanced version, you would hide children here
+        }
+    }
+}
+
+// Select a folder
+function selectFolder(folder) {
+    // Remove previous selection
+    document.querySelectorAll('.folder-node .folder-content').forEach(content => {
+        content.parentElement.classList.remove('selected');
+    });
+    
+    // Add selection to clicked folder
+    const folderElement = document.querySelector(`.folder-node[data-id="${folder.id}"]`);
+    if (folderElement) {
+        folderElement.classList.add('selected');
+    }
+    
+    selectedFolder = folder;
+    
+    // Update display
+    document.getElementById('selectedFolderPath').textContent = folder.path;
+    document.getElementById('folderPath').value = folder.path;
+    
+    // Load bookmarks for this folder
+    loadBookmarks();
 }
 
 // Refresh folders list
@@ -150,6 +222,50 @@ async function refreshFolders() {
         console.error('Error refreshing folders:', error);
         showError('Failed to refresh folders');
     }
+}
+
+// Fallback folder loading
+function loadFallbackFolders() {
+    console.log('Loading fallback folders...');
+    const treeContainer = document.getElementById('folderTree');
+    
+    const fallbackFolders = [
+        {
+            id: '1',
+            title: 'Bookmarks Bar',
+            path: 'Bookmarks Bar',
+            children: '?',
+            level: 0,
+            hasChildren: true
+        },
+        {
+            id: '2',
+            title: 'Other Bookmarks',
+            path: 'Other Bookmarks',
+            children: '?',
+            level: 0,
+            hasChildren: false
+        },
+        {
+            id: '3',
+            title: 'Mobile Bookmarks',
+            path: 'Mobile Bookmarks',
+            children: '?',
+            level: 0,
+            hasChildren: false
+        }
+    ];
+    
+    renderFolderTree(fallbackFolders);
+    
+    // Add click handler for manual entry
+    const manualEntry = document.createElement('div');
+    manualEntry.className = 'folder-node';
+    manualEntry.style.padding = '10px';
+    manualEntry.style.fontStyle = 'italic';
+    manualEntry.style.color = '#666';
+    manualEntry.textContent = 'Type folder path manually above →';
+    treeContainer.appendChild(manualEntry);
 }
 
 // Load bookmarks for selected folder
@@ -484,5 +600,5 @@ function isValidUrl(string) {
     }
 }
 
-// Add debug logging to the manager
+// Add debug logging
 console.log('Popup script loaded successfully');

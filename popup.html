@@ -13,8 +13,8 @@
         
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            width: 400px;
-            min-height: 500px;
+            width: 450px;
+            min-height: 600px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             padding: 20px;
         }
@@ -171,18 +171,99 @@
         }
         
         .folder-selector {
-            display: flex;
-            gap: 10px;
             margin-bottom: 15px;
-        }
-        
-        .folder-selector select {
-            flex: 1;
         }
         
         .folder-selector button {
             width: auto;
             padding: 10px 15px;
+        }
+        
+        /* Tree View Styles */
+        .folder-tree {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 10px;
+            background: white;
+            margin-bottom: 15px;
+        }
+        
+        .folder-node {
+            padding: 5px 0;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .folder-node:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .folder-node.selected {
+            background-color: #e6f2ff;
+            border-radius: 4px;
+        }
+        
+        .folder-content {
+            display: flex;
+            align-items: center;
+            padding: 5px 0;
+        }
+        
+        .folder-toggle {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 5px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .folder-icon {
+            margin-right: 8px;
+            color: #667eea;
+            font-size: 14px;
+        }
+        
+        .folder-name {
+            flex: 1;
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .folder-count {
+            font-size: 11px;
+            color: #666;
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-left: 5px;
+        }
+        
+        .tree-indent {
+            width: 20px;
+            display: inline-block;
+        }
+        
+        .empty-folder {
+            color: #999;
+            font-style: italic;
+            padding: 10px;
+            text-align: center;
+        }
+        
+        .folder-path-display {
+            background: #f8f9fa;
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 12px;
+            color: #666;
+            border: 1px solid #e0e0e0;
         }
     </style>
 </head>
@@ -194,12 +275,18 @@
         <div class="section">
             <h2>1. Select Folder</h2>
             <div class="folder-selector">
-                <select id="folderSelect">
-                    <option value="">Loading folders...</option>
-                </select>
-                <button id="refreshFoldersBtn" title="Refresh folders">⟳</button>
+                <button id="refreshFoldersBtn" class="secondary-btn">⟳ Refresh Folders</button>
             </div>
-            <input type="text" id="folderPath" placeholder="Or enter folder path (e.g., Bookmarks Bar/Work)">
+            
+            <div class="folder-tree" id="folderTree">
+                <div class="loading">Loading folders...</div>
+            </div>
+            
+            <div class="folder-path-display">
+                Selected: <span id="selectedFolderPath">None</span>
+            </div>
+            
+            <input type="text" id="folderPath" placeholder="Or enter folder path manually" style="margin-top: 10px;">
         </div>
         
         <!-- Export Section -->
