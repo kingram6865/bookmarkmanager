@@ -2,13 +2,20 @@
   "manifest_version": 3,
   "name": "Bookmark Manager",
   "version": "1.0",
-  "description": "Manage Chrome bookmarks with export and update capabilities",
+  "description": "Manage Chrome bookmarks with export, update, and batch editing capabilities",
   "permissions": [
     "bookmarks"
   ],
   "action": {
-    "default_popup": "popup.html",
-    "default_title": "Bookmark Manager"
+    "default_title": "Bookmark Manager",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'"

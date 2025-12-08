@@ -1,8 +1,7 @@
 /**
  * Chrome Bookmark Manager
- * Reads bookmarks from Chrome storage, exports to JSON, and allows URL updates
+ * Handles all bookmark operations including reading, updating, and managing bookmarks
  */
-
 class ChromeBookmarkManager {
   constructor() {
     this.bookmarks = [];
@@ -12,7 +11,8 @@ class ChromeBookmarkManager {
   }
 
   /**
-   * Load bookmarks from Chrome storage
+   * Load all bookmarks from Chrome storage
+   * @returns {Promise<Array>} Array of all bookmarks
    */
   async loadBookmarks() {
     return new Promise((resolve, reject) => {
@@ -29,7 +29,10 @@ class ChromeBookmarkManager {
   }
 
   /**
-   * Flatten the bookmark tree into a simple array
+   * Convert nested bookmark tree structure into a flat array
+   * @param {Array} bookmarkTreeNodes - Nested bookmark tree from Chrome API
+   * @param {string} path - Current folder path for recursion
+   * @returns {Array} Flat array of bookmarks
    */
   flattenBookmarks(bookmarkTreeNodes, path = '') {
     let flatList = [];
@@ -47,7 +50,7 @@ class ChromeBookmarkManager {
       const currentPath = path ? `${path}/${node.title}` : node.title;
       
       if (node.url) {
-        // It's a bookmark
+        // It's a bookmark (not a folder)
         flatList.push({
           id: node.id,
           title: node.title,
@@ -58,8 +61,8 @@ class ChromeBookmarkManager {
         });
       }
       
+      // Recursively process children (subfolders and bookmarks)
       if (node.children) {
-        // Recursively process children
         flatList = flatList.concat(this.flattenBookmarks(node.children, currentPath));
       }
     });
@@ -94,10 +97,16 @@ class ChromeBookmarkManager {
             if (!node.url) {
               const currentPath = parentPath ? `${parentPath}/${node.title}` : node.title;
               
-              // Count direct bookmark children (not subfolders)
-              const bookmarkCount = node.children 
-                ? node.children.filter(child => child.url).length 
-                : 0;
+              // Count ONLY bookmark children (not subfolders)
+              let bookmarkCount = 0;
+              if (node.children) {
+                // Count direct bookmark children
+                node.children.forEach(child => {
+                  if (child.url) { // It's a bookmark
+                    bookmarkCount++;
+                  }
+                });
+              }
               
               // Check if folder has subfolders
               const hasSubfolders = node.children 
@@ -108,7 +117,7 @@ class ChromeBookmarkManager {
                 id: node.id,
                 title: node.title,
                 path: currentPath,
-                children: bookmarkCount,
+                children: bookmarkCount, // Store the COUNT, not the array
                 level: level,
                 parentId: parentId,
                 hasChildren: hasSubfolders,
@@ -131,7 +140,7 @@ class ChromeBookmarkManager {
         findFolders(bookmarkTreeNodes);
         console.log(`Found ${this.allFolders.length} folders`);
         
-        // Build tree structure
+        // Build tree structure from flat list
         this.buildFolderTree();
         
         resolve(this.allFolders);
@@ -151,12 +160,13 @@ class ChromeBookmarkManager {
       folderMap.set(folder.id, { ...folder, children: [] });
     });
     
-    // Build tree
+    // Build tree by linking children to parents
     this.allFolders.forEach(folder => {
       const folderNode = folderMap.get(folder.id);
       if (folder.parentId && folderMap.has(folder.parentId)) {
         folderMap.get(folder.parentId).children.push(folderNode);
       } else {
+        // Top-level folders (no parent)
         this.folderTree.push(folderNode);
       }
     });
@@ -183,6 +193,7 @@ class ChromeBookmarkManager {
   /**
    * Find bookmarks in a specific subfolder and its children
    * @param {string} folderPath - Path to the folder (e.g., "Bookmarks Bar/Work")
+   * @returns {Promise<Array>} Array of bookmarks in the folder
    */
   async getBookmarksByFolder(folderPath) {
     if (!folderPath) {
@@ -193,6 +204,7 @@ class ChromeBookmarkManager {
     
     console.log(`Looking for bookmarks in folder: "${folderPath}"`);
     
+    // Filter bookmarks that belong to the specified folder or its subfolders
     const folderBookmarks = this.bookmarks.filter(bookmark => {
       // Check if bookmark path starts with folder path
       return bookmark.path.startsWith(folderPath + '/') || 
@@ -252,7 +264,7 @@ class ChromeBookmarkManager {
   /**
    * Batch update multiple bookmarks
    * @param {Array} updates - Array of {id, newUrl} objects
-   * @returns {Promise<Array>} Array of updated bookmarks
+   * @returns {Promise<Array>} Array of update results
    */
   async batchUpdateBookmarks(updates) {
     const results = [];
@@ -338,7 +350,7 @@ class ChromeBookmarkManager {
   /**
    * Find bookmark by ID
    * @param {string} bookmarkId 
-   * @returns {Object} Bookmark object
+   * @returns {Object} Bookmark object or undefined
    */
   findBookmarkById(bookmarkId) {
     return this.bookmarks.find(bm => bm.id === bookmarkId);
@@ -377,7 +389,7 @@ class ChromeBookmarkManager {
   }
 
   /**
-   * Print bookmarks in a readable format
+   * Print bookmarks in a readable format to console
    * @param {Array} bookmarks - Bookmarks to print
    */
   printBookmarks(bookmarks) {

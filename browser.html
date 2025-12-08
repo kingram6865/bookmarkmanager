@@ -1,0 +1,652 @@
+<html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bookmark Manager</title>
+    <style>
+        /* All the existing CSS styles from popup.html */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            width: 100%;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        /* Update width for tab view */
+        .folder-tree {
+            max-height: 300px;
+        }
+        
+        .bookmark-list {
+            max-height: 400px;
+        }
+        
+        .result-container {
+            max-height: 400px;
+        }
+        
+        /* Add responsive layout */
+        @media (min-width: 768px) {
+            .container {
+                max-width: 1200px;
+            }
+            
+            .columns {
+                display: flex;
+                gap: 20px;
+            }
+            
+            .column {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Add header with close button -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1 style="margin: 0;">📚 Bookmark Manager</h1>
+            <button id="closeBtn" style="width: auto; padding: 8px 16px; background: #dc3545;">✕ Close</button>
+        </div>
+        
+        <div class="columns">
+            <!-- Left Column: Folder Selection -->
+            <div class="column">
+                <!-- Folder Selection Section -->
+                <div class="section">
+                    <h2>1. Select Folder</h2>
+                    <div class="folder-selector">
+                        <button id="refreshFoldersBtn" class="secondary-btn">⟳ Refresh Folders</button>
+                    </div>
+                    
+                    <div class="folder-tree" id="folderTree"><div class="folder-item" data-folder-id="1" data-folder-path="Bookmarks bar" style="margin-left: 0px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Bookmarks bar</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    ([object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object] bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">▼</button>
+        </div>
+    <div class="folder-children" style="margin-left: 20px;"><div class="folder-item" data-folder-id="9261" data-folder-path="Bookmarks bar/Bus and Econ" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Bus and Econ</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (39 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="9350" data-folder-path="Bookmarks bar/Computer Answers" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Computer Answers</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (27 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="19853" data-folder-path="Bookmarks bar/Educational" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Educational</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (155 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="34959" data-folder-path="Bookmarks bar/Entertainment" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Entertainment</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (75 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="38255" data-folder-path="Bookmarks bar/Social Media" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Social Media</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (4 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="38657" data-folder-path="Bookmarks bar/Food" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Food</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (581 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="39804" data-folder-path="Bookmarks bar/Local" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Local</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (174 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="40566" data-folder-path="Bookmarks bar/Government" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Government</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (103 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="40918" data-folder-path="Bookmarks bar/Web Tools" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Web Tools</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (14 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="40937" data-folder-path="Bookmarks bar/Law" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Law</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (123 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="41602" data-folder-path="Bookmarks bar/PROJECTS" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>PROJECTS</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (72 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="42309" data-folder-path="Bookmarks bar/00.Job Searches" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>00.Job Searches</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (93 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="42496" data-folder-path="Bookmarks bar/Most Used" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Most Used</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (24 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="42608" data-folder-path="Bookmarks bar/Interesting" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Interesting</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (69 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="43300" data-folder-path="Bookmarks bar/Shopping" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Shopping</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (173 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="43733" data-folder-path="Bookmarks bar/Other People's Projects on Git" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📂</span>
+                <strong>Other People's Projects on Git</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (2 bookmarks)
+                </span>
+            </div>
+            
+        </div>
+    </div><div class="folder-item" data-folder-id="43738" data-folder-path="Bookmarks bar/TORRENTDAY" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📂</span>
+                <strong>TORRENTDAY</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (19 bookmarks)
+                </span>
+            </div>
+            
+        </div>
+    </div><div class="folder-item" data-folder-id="43758" data-folder-path="Bookmarks bar/Social issues" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Social issues</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (81 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="44057" data-folder-path="Bookmarks bar/Social Media" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Social Media</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (0 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="44062" data-folder-path="Bookmarks bar/Intersting Audio" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Intersting Audio</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (0 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="44078" data-folder-path="Bookmarks bar/Interesting Videos" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Interesting Videos</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (8 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="44090" data-folder-path="Bookmarks bar/History" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>History</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (109 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="44333" data-folder-path="Bookmarks bar/Science" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Science</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (134 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="44545" data-folder-path="Bookmarks bar/Imported" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Imported</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (0 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="44557" data-folder-path="Bookmarks bar/00.TECH" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📂</span>
+                <strong>00.TECH</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (1 bookmarks)
+                </span>
+            </div>
+            
+        </div>
+    </div><div class="folder-item" data-folder-id="44559" data-folder-path="Bookmarks bar/CHANI" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>CHANI</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (45 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="44794" data-folder-path="Bookmarks bar/FAMILY" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📂</span>
+                <strong>FAMILY</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (2 bookmarks)
+                </span>
+            </div>
+            
+        </div>
+    </div><div class="folder-item" data-folder-id="44798" data-folder-path="Bookmarks bar/FRIENDS" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📂</span>
+                <strong>FRIENDS</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (1 bookmarks)
+                </span>
+            </div>
+            
+        </div>
+    </div><div class="folder-item" data-folder-id="44800" data-folder-path="Bookmarks bar/WePay-JPMC" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>WePay-JPMC</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (23 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="44842" data-folder-path="Bookmarks bar/Work - WePay" style="margin-left: 20px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Work - WePay</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    (25 bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div></div></div><div class="folder-item" data-folder-id="2" data-folder-path="Other bookmarks" style="margin-left: 0px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Other bookmarks</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    ([object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object] bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div><div class="folder-item" data-folder-id="3" data-folder-path="Mobile bookmarks" style="margin-left: 0px; background-color: transparent; padding: 8px; border-radius: 4px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.2s;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <span style="margin-right: 8px;">📁</span>
+                <strong>Mobile bookmarks</strong>
+                <span style="margin-left: 8px; color: #666; font-size: 12px;">
+                    ([object Object] bookmarks)
+                </span>
+            </div>
+            <button class="toggle-btn" style="background: none; border: none; cursor: pointer; font-size: 12px;">
+                    ▶
+                </button>
+        </div>
+    </div></div>
+                    
+                    <div class="folder-path-display">
+                        Selected: <span id="selectedFolderPath">None</span>
+                        <span id="bookmarkCount" style="margin-left: 10px; font-size: 12px; color: #666;"></span>
+                    </div>
+                    
+                    <input type="text" id="folderPath" placeholder="Or enter folder path manually" style="margin-top: 10px;">
+                </div>
+                
+                <!-- Export Section -->
+                <div class="section">
+                    <h2>2. Export Bookmarks</h2>
+                    <button id="exportBtn" class="success-btn">📥 Export to JSON</button>
+                    <button id="previewBtn" class="secondary-btn">👁️ Preview Bookmarks</button>
+                </div>
+            </div>
+            
+            <!-- Right Column: Update Section -->
+            <div class="column">
+                <!-- Update Section -->
+                <div class="section update-section">
+                    <h2>3. Update Bookmarks</h2>
+                    
+                    <!-- Single Bookmark Update -->
+                    <div style="margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #eee;">
+                        <h3 style="color: #555; margin-bottom: 10px;">Single Bookmark</h3>
+                        <label for="bookmarkSelect">Select Bookmark:</label>
+                        <select id="bookmarkSelect">
+                            <option value="">Select a folder first</option>
+                        </select>
+                        
+                        <div id="selectedBookmarkInfo" style="display: none; margin: 10px 0; padding: 10px; background: #f0f8ff; border-radius: 4px;">
+                            <strong>Selected: <span id="selectedBookmarkName"></span></strong><br>
+                            <small>Current URL: <span id="selectedBookmarkUrl"></span></small>
+                        </div>
+                        
+                        <label for="newUrl">New URL:</label>
+                        <input type="text" id="newUrl" placeholder="https://example.com">
+                        
+                        <button id="updateSelectedBtn" class="secondary-btn">🔄 Update Single URL</button>
+                        
+                        <div style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 15px;">
+                            <label for="bookmarkName">Or update by name:</label>
+                            <input type="text" id="bookmarkName" placeholder="Bookmark Name">
+                            <button id="updateByNameBtn" class="secondary-btn">🔍 Update by Name</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Batch Edit Section -->
+                    <div class="batch-edit-section">
+                        <div class="batch-edit-header">
+                            <h3 style="color: #555; margin: 0;">📋 Batch Edit Bookmarks</h3>
+                            <div class="edit-mode-toggle">
+                                <label for="editModeToggle">Edit Mode:</label>
+                                <label class="switch">
+                                    <input type="checkbox" id="editModeToggle">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- Edit Mode Controls -->
+                        <div id="editModeControls" style="display: none;">
+                            <div class="batch-edit-controls">
+                                <div class="select-all-row">
+                                    <div class="select-all-checkbox">
+                                        <input type="checkbox" id="selectAllBookmarks">
+                                        <label for="selectAllBookmarks" style="margin: 0; font-weight: 600;">Select All for Editing</label>
+                                    </div>
+                                    <div class="batch-edit-stats">
+                                        Selected: <span id="selectedBookmarksCount">0</span>
+                                        <span class="changed-count" id="changedCount">Changed: 0</span>
+                                        <span class="error-count" id="errorCount">Errors: 0</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Bookmark List with Editable URLs -->
+                                <div class="bookmark-list" id="bookmarkList">
+                                    <!-- Bookmark items will be inserted here -->
+                                </div>
+                                
+                                <!-- Bulk Actions -->
+                                <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #d1e7ff;">
+                                    <h4 style="color: #555; margin-bottom: 10px;">🚀 Quick Actions</h4>
+                                    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                                        <button id="clearAllEditsBtn" class="secondary-btn" style="flex: 1;">🗑️ Clear All Edits</button>
+                                        <button id="validateAllUrlsBtn" class="secondary-btn" style="flex: 1;">🔍 Validate All URLs</button>
+                                    </div>
+                                    
+                                    <!-- URL Pattern Replacement -->
+                                    <div class="url-pattern-section">
+                                        <h4 style="color: #e67e22; margin-bottom: 10px;">🔧 Apply Pattern to Selected</h4>
+                                        <div class="batch-url-input">
+                                            <input type="text" id="findPattern" placeholder="Find pattern (e.g., old-domain.com)">
+                                            <input type="text" id="replacePattern" placeholder="Replace with (e.g., new-domain.com)">
+                                        </div>
+                                        <button id="applyPatternBtn" class="secondary-btn" style="width: 100%; margin-top: 10px;">
+                                            🔄 Apply Pattern to Selected
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Save All Changes -->
+                                <div class="batch-save-section" id="saveAllSection" style="display: none;">
+                                    <h4 style="color: #28a745; margin-bottom: 10px;">💾 Ready to Save Changes</h4>
+                                    <div id="saveSummary" style="font-size: 14px; color: #666; margin-bottom: 15px;">
+                                        You have <span id="totalChangesCount">0</span> URL changes ready to save.
+                                    </div>
+                                    <button id="saveAllChangesBtn" class="save-all-btn" disabled="">
+                                        ✅ Save All Changes (<span id="saveChangesCount">0</span>)
+                                    </button>
+                                    <div style="font-size: 12px; color: #999; margin-top: 10px;">
+                                        This will update all edited bookmarks at once
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Instructions when edit mode is off -->
+                        <div id="editModeOff" style="text-align: center; padding: 30px; color: #666;">
+                            <div style="font-size: 48px; margin-bottom: 20px;">✏️</div>
+                            <h4 style="color: #555; margin-bottom: 10px;">Enable Edit Mode to Modify URLs</h4>
+                            <p>Toggle the switch above to enable batch editing. You'll be able to:</p>
+                            <ul style="text-align: left; display: inline-block; margin: 15px 0;">
+                                <li>Edit individual URLs for each bookmark</li>
+                                <li>Apply patterns to multiple bookmarks</li>
+                                <li>Validate URLs before saving</li>
+                                <li>Save all changes at once</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Results Section (Full Width) -->
+        <div class="section">
+            <h2>4. Results</h2>
+            <div id="results" class="result-container"><div class="message" style="padding: 10px 15px; margin-bottom: 10px; border-radius: 4px; font-size: 14px; background-color: rgb(209, 236, 241); color: rgb(12, 84, 96); border: 1px solid rgb(190, 229, 235);"><strong>[09:19:35]</strong> Folder tree loaded successfully</div>
+                <div class="loading">Results will appear here...</div>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button id="clearResultsBtn" class="danger-btn">🗑️ Clear Results</button>
+                <button id="saveResultsBtn" class="success-btn">💾 Save as File</button>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; text-align: center; color: #666; font-size: 12px;">
+            Bookmark Manager Extension • Click outside this tab to keep it open
+        </div>
+    </div>
+
+    <script src="bookmark-manager.js"></script>
+    <script src="bookmark-manager-script.js"></script>
+
+</body></html>
