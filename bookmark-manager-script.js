@@ -16,6 +16,41 @@ let isLoadingBookmarks = false;
 // DOM element references
 let domElements = {};
 
+function escapeHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Title format assumed: "<part0> | <part1 ...>"
+ * - split on "|", take 2nd element (index 1)
+ * - split that on spaces, take the LAST token
+ * - build query from: "<part0> <lastTokenOfPart1>"
+ * - urlencoded and embedded into:
+ *   https://1lib.sk/s/${url}/?languages=english
+ */
+function buildLibSkHrefFromTitle(title) {
+  const raw = String(title ?? '');
+  const parts = raw.split('|').map(s => s.trim()).filter(Boolean);
+
+  if (parts.length < 2) return null;
+
+  const part0 = parts[0];
+  const part1 = parts[1];
+
+  const words = part1.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return null;
+
+  const lastWord = words[words.length - 1];
+
+  const query = encodeURIComponent(`${part0} ${lastWord}`);
+  return `https://1lib.sk/s/${query}/?languages=english`;
+}
+
 /**
  * Initialize the extension when the page loads
  */
@@ -442,7 +477,24 @@ function updateBookmarkList(bookmarks) {
         
         const isEdited = editedUrls.has(bookmark.id);
         const editedUrl = isEdited ? editedUrls.get(bookmark.id) : null;
-        
+        const safeTitle = escapeHtml(bookmark.title);
+        const libHref = buildLibSkHrefFromTitle(bookmark.title);
+        let titleHtml;
+        if (libHref) {
+        titleHtml = `
+            <a
+            href="${escapeHtml(libHref)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="font-size:14px;font-weight:700;color:inherit;text-decoration:underline;"
+            title="${escapeHtml(libHref)}"
+            >${safeTitle}</a>
+        `;
+        } else {
+        titleHtml = `<strong style="font-size:14px;">${safeTitle}</strong>`;
+        }
+
+
         bookmarkItem.innerHTML = `
             <div style="display: flex; align-items: flex-start; gap: 10px;">
                 <div style="flex-shrink: 0;">
@@ -450,7 +502,7 @@ function updateBookmarkList(bookmarks) {
                 </div>
                 <div style="flex-grow: 1;">
                     <div style="display: flex; align-items: center; margin-bottom: 5px;">
-                        <strong style="font-size: 14px;">${bookmark.title}</strong>
+                        <strong style="font-size: 14px;">${titleHtml}</strong>
                         ${isEdited ? 
                             '<span style="margin-left: 8px; background: #4caf50; color: white; padding: 2px 6px; border-radius: 3px; font-size: 11px;">EDITED</span>' : ''
                         }
