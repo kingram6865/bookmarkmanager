@@ -25,6 +25,16 @@ function escapeHtml(s) {
     .replace(/'/g, '&#39;');
 }
 
+// Clipboard reads require a user gesture (e.g., a button click).
+// This helper keeps the failure mode consistent and readable.
+async function readClipboardTextSafe() {
+  if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+    throw new Error('Clipboard API not available in this context');
+  }
+  const text = await navigator.clipboard.readText();
+  return String(text ?? '');
+}
+
 /**
  * Title format assumed: "<part0> | <part1 ...>"
  * - split on "|", take 2nd element (index 1)
@@ -510,15 +520,30 @@ function updateBookmarkList(bookmarks) {
                     <div style="display: flex; gap: 10px; align-items: center;">
                         <div style="flex: 1;">
                             <div style="font-size: 12px; color: #666; margin-bottom: 4px;">Current URL:</div>
-                            <input type="text" class="current-url" value="${bookmark.url}" readonly 
-                                   style="width: 100%; padding: 6px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 3px; font-size: 12px;">
+                                <a class="current-url-link"
+                                    href="${escapeHtml(bookmark.url)}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="${escapeHtml(bookmark.url)}"
+                                    style="display:block; width: 100%; padding: 6px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 3px; font-size: 12px; color: #0b5ed7; text-decoration: underline; word-break: break-all;"
+                                >${escapeHtml(bookmark.url)}</a>
+
+
                         </div>
                         <div style="flex: 1;">
                             <div style="font-size: 12px; color: #666; margin-bottom: 4px;">New URL:</div>
-                            <input type="text" class="new-url-input" 
-                                   value="${isEdited ? editedUrl : bookmark.url}"
-                                   placeholder="Enter new URL..." 
-                                   style="width: 100%; padding: 6px; border: 1px solid ${isEdited ? '#4caf50' : '#ccc'}; border-radius: 3px; font-size: 12px;">
+                            <div class="new-url-wrapper" style="display:flex; gap: 8px; align-items: center;">
+                              <input type="text" class="new-url-input" 
+                                     value="${isEdited ? editedUrl : bookmark.url}"
+                                     placeholder="Enter new URL..." 
+                                     style="width: 100%; padding: 6px; border: 1px solid ${isEdited ? '#4caf50' : '#ccc'}; border-radius: 3px; font-size: 12px;">
+                              <button type="button" class="paste-url-btn"
+                                      title="Paste from clipboard"
+                                      style="flex: 0 0 auto; padding: 6px 10px; border: 1px solid #ccc; border-radius: 3px; background: #fff; cursor: pointer; font-size: 12px;">
+                                📋 Paste
+                              </button>
+                            </div>
+
                         </div>
                     </div>
                     ${isEdited ? 
@@ -532,7 +557,8 @@ function updateBookmarkList(bookmarks) {
         
         const checkbox = bookmarkItem.querySelector('.bookmark-checkbox');
         const newUrlInput = bookmarkItem.querySelector('.new-url-input');
-        
+        const pasteBtn = bookmarkItem.querySelector('.paste-url-btn');
+
         checkbox.addEventListener('change', function() {
             if (this.checked) {
                 selectedBookmarks.add(bookmark.id);
@@ -555,7 +581,26 @@ function updateBookmarkList(bookmarks) {
             }
             updateChangedCount();
         });
-        
+
+        if (pasteBtn) {
+            pasteBtn.addEventListener('click', async () => {
+                try {
+                    const text = (await readClipboardTextSafe()).trim();
+                    if (!text) {
+                        showError('Clipboard is empty');
+                        return;
+                    }
+                    newUrlInput.value = text;
+                    // Reuse existing logic by dispatching input.
+                    newUrlInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    showMessage('Pasted URL from clipboard', 'success');
+                } catch (err) {
+                    console.warn('Paste from clipboard failed:', err);
+                    showError(`Paste failed: ${err?.message || err}`);
+                }
+            });
+        }
+
         if (selectedBookmarks.has(bookmark.id)) {
             checkbox.checked = true;
         }
