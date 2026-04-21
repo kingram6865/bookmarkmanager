@@ -4,7 +4,8 @@
   "version": "1.0",
   "description": "Manage Chrome bookmarks with export, update, and batch editing capabilities",
   "permissions": [
-    "bookmarks"
+    "bookmarks",
+    "tabs"
   ],
   "action": {
     "default_title": "Bookmark Manager",
