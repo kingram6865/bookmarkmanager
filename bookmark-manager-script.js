@@ -12,6 +12,9 @@ let selectedBookmarks = new Set();
 let editedUrls = new Map();
 let editMode = false;
 let isLoadingBookmarks = false;
+let lastSelectedFolderId = null;
+let lastExpandedFolderIds = new Set();
+
 
 // DOM element references
 let domElements = {};
@@ -47,6 +50,7 @@ async function readClipboardTextSafe() {
 // Sometime around the end of march 2026 1lib.sk stopped working
 // So switched to z-lib.sk
 // On 2026-04-21 1300 PDT z-lib.sk stopped working switching to z-lib.fm
+// On 2026 04-24 1500 PDT z-lib.fm stopped working and now z-lib.sk is working
 function buildHrefFromTitle(title) {
   const raw = String(title ?? '');
   const parts = raw.split('|').map(s => s.trim()).filter(Boolean);
@@ -62,7 +66,8 @@ function buildHrefFromTitle(title) {
   const lastWord = words[words.length - 1];
 
   const query = encodeURIComponent(`${part0} ${lastWord}`);
-  return `https://z-lib.fm/s/${query}/?languages=english`;
+  const lang = encodeURIComponent(`languages[0]=english`);
+  return `https://z-lib.sk/s/${query}/?${lang}`;
 }
 
 /**
@@ -238,6 +243,21 @@ function setupEventListeners() {
         });
     }
 
+    document.addEventListener('click', async (e) => {
+      const link = e.target.closest('.zlib-search-link');
+      if (link) {
+        e.preventDefault();
+        const url = link.dataset.href || link.getAttribute('href');
+
+        if (url) {
+          chrome.tabs.create({
+            url: url,
+            active: false  // Opens in background—focus stays on current tab
+          });
+        }
+      }
+    });
+
     console.log('Event listeners set up');
 }
 
@@ -286,7 +306,9 @@ function renderFolderTree(folders, container = null) {
 function createFolderElement(folder) {
     const div = document.createElement('div');
     div.className = 'folder-item';
-    div.style.marginLeft = `${folder.level * 20}px`;
+
+    div.setAttribute('data-level', folder.level);
+
     div.dataset.folderId = folder.id;
     div.dataset.folderPath = folder.path;
 
@@ -345,7 +367,6 @@ async function toggleFolder(folderId) {
         if (childFolders.length > 0) {
             const childrenContainer = document.createElement('div');
             childrenContainer.className = 'folder-children';
-            childrenContainer.style.marginLeft = '20px';
             folderData.element.appendChild(childrenContainer);
 
             childFolders.forEach(childFolder => {
@@ -359,11 +380,14 @@ async function toggleFolder(folderId) {
                 });
             });
         }
+        lastExpandedFolderIds.add(folderId);
     } else {
         const childrenContainer = folderData.element.querySelector('.folder-children');
         if (childrenContainer) {
             childrenContainer.remove();
         }
+
+        lastExpandedFolderIds.delete(folderId);
     }
 }
 
@@ -382,6 +406,7 @@ async function selectFolder(folderId) {
             }
         });
 
+        lastSelectedFolderId = folderId;
         selectedFolder = folderId;
         const folderData = folderElements.get(folderId);
 
@@ -497,11 +522,11 @@ function updateBookmarkList(bookmarks) {
         if (libHref) {
         titleHtml = `
             <a
+            class="zlib-search-link"
             href="${escapeHtml(libHref)}"
-            target="_blank"
-            rel="noopener noreferrer"
-            style="font-size:14px;font-weight:700;color:inherit;text-decoration:underline;"
+            style="font-size:14px;font-weight:700;color:inherit;text-decoration:underline;cursor:pointer;"
             title="${escapeHtml(libHref)}"
+            data-href="${escapeHtml(libHref)}"
             >${safeTitle}</a>
         `;
         } else {
@@ -679,7 +704,21 @@ function hideSelectedBookmarkInfo() {
 async function refreshFolders() {
     try {
         showMessage('Refreshing folder tree...');
+
+        const savedFolderId = lastSelectedFolderId;
+        const savedExpandedIds = new Set(lastExpandedFolderIds);
         await loadFolderTree();
+
+        for (const folderId of savedExpandedIds) {
+            if (folderElements.has(folderId)) {
+                await toggleFolder(folderId);
+            }
+        }
+
+        if (savedFolderId && folderElements.has(savedFolderId)) {
+            await selectFolder(savedFolderId);
+        }
+
         showMessage('Folder tree refreshed');
     } catch (error) {
         console.error('Failed to refresh folders:', error);
